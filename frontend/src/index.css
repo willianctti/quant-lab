@@ -1,0 +1,14 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #0a0d0a;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}

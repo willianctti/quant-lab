@@ -1,0 +1,43 @@
+name: Atualizar sinais
+
+on:
+  schedule:
+    # ~21:30 UTC, seg-sex — depois do fechamento da Nasdaq e da B3 (horário
+    # aproximado, varia +-1h com horário de verão dos EUA).
+    - cron: "30 21 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instala dependências Python
+        run: pip install -r stockml/requirements.txt
+
+      - name: Roda o pipeline pra cada ativo
+        run: |
+          set -e
+          for TICKER in NVDA AAPL MSFT TSLA PETR4.SA BHIA3.SA; do
+            ./update_signal.sh "$TICKER"
+          done
+
+      - name: Commita o JSON atualizado (se mudou)
+        run: |
+          git config user.name "quant-lab-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add frontend/public/data
+          if git diff --cached --quiet; then
+            echo "Nada mudou hoje, sem commit."
+          else
+            git commit -m "chore: atualiza sinais ($(date -u +%Y-%m-%d))"
+            git push
+          fi

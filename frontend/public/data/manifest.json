@@ -1,0 +1,44 @@
+[
+  {
+    "ticker": "AAPL",
+    "company_name": "Apple Inc.",
+    "currency": "USD",
+    "exchange": "NasdaqGS",
+    "updated": "2026-08-19"
+  },
+  {
+    "ticker": "BHIA3.SA",
+    "company_name": "Grupo Casas Bahia S.A.",
+    "currency": "BRL",
+    "exchange": "S\u00e3o Paulo",
+    "updated": "2026-08-19"
+  },
+  {
+    "ticker": "MSFT",
+    "company_name": "Microsoft Corporation",
+    "currency": "USD",
+    "exchange": "NasdaqGS",
+    "updated": "2026-08-19"
+  },
+  {
+    "ticker": "NVDA",
+    "company_name": "NVIDIA Corporation",
+    "currency": "USD",
+    "exchange": "NasdaqGS",
+    "updated": "2026-08-19"
+  },
+  {
+    "ticker": "PETR4.SA",
+    "company_name": "Petr\u00f3leo Brasileiro S.A. - Petrobras",
+    "currency": "BRL",
+    "exchange": "S\u00e3o Paulo",
+    "updated": "2026-08-19"
+  },
+  {
+    "ticker": "TSLA",
+    "company_name": "Tesla, Inc.",
+    "currency": "USD",
+    "exchange": "NasdaqGS",
+    "updated": "2026-08-19"
+  }
+]

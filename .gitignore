@@ -1,0 +1,7 @@
+stockml/.venv/
+stockml/__pycache__/
+stockml/data_cache/
+stockml/outputs/
+frontend/node_modules/
+frontend/dist/
+.env
