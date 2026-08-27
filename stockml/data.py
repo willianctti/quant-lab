@@ -145,7 +145,6 @@ def generate_synthetic(ticker: str, n_days: int = 1500, seed: int = 7) -> pd.Dat
     rng = np.random.default_rng(seed)
     dates = pd.bdate_range(end=pd.Timestamp.today(), periods=n_days)
 
-    # volatilidade em regimes (pra ficar mais realista que ruído puro)
     regime_len = 60
     n_regimes = n_days // regime_len + 1
     vol_regimes = rng.uniform(0.010, 0.035, n_regimes)

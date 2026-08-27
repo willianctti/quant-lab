@@ -79,7 +79,6 @@ def train_model(feat_df: pd.DataFrame, model_type: str = "random_forest"):
 
 
 def predict_latest(feat_df: pd.DataFrame, clf, scaler) -> dict:
-    """Roda o modelo na linha mais recente pra dar a previsão 'de agora'."""
     latest = feat_df.iloc[[-1]]
     X = scaler.transform(latest[FEATURE_COLUMNS])
     proba_up = clf.predict_proba(X)[0, 1]

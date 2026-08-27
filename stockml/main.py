@@ -45,7 +45,6 @@ def main():
     print("[4/4] Rodando backtest...")
     bt = run_backtest(result["test_df"])
 
-    # série pro gráfico do front (equity curve)
     equity_series = [
         {
             "date": str(d.date()),
@@ -59,8 +58,6 @@ def main():
         )
     ]
 
-    # preço recente de verdade (não é feature do modelo, só pro header do front
-    # mostrar cotação atual + sparkline)
     recent = raw.tail(90)
     recent_prices = [
         {"date": str(d.date()), "close": float(c)}

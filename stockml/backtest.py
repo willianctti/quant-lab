@@ -23,10 +23,7 @@ warnings.filterwarnings("ignore")
 def run_backtest(test_df: pd.DataFrame) -> dict:
     df = test_df.copy()
 
-    # sinal binário: só entra comprado se a confiança do modelo for alta o suficiente
     df["position"] = (df["pred_proba"] >= config.PROB_THRESHOLD).astype(int)
-
-    # retorno da estratégia no período = retorno futuro realizado * se entrou ou não
     df["strategy_return"] = df["position"] * df["future_return"]
 
     equity_strategy = config.INITIAL_CAPITAL * (1 + df["strategy_return"]).cumprod()
@@ -57,7 +54,6 @@ def run_backtest(test_df: pd.DataFrame) -> dict:
         "final_equity_buy_hold": float(equity_bh.iloc[-1]),
     }
 
-    # gráfico
     plt.figure(figsize=(10, 5))
     plt.plot(equity_strategy.index, equity_strategy.values, label="Estratégia (modelo)")
     plt.plot(equity_bh.index, equity_bh.values, label="Buy & Hold", linestyle="--")

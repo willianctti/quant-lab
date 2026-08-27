@@ -11,8 +11,6 @@ Projeto com duas partes:
 
 ## Setup (primeira vez)
 
-Já rodei tudo isso agora, mas pra referência futura / outra máquina:
-
 ```bash
 # backend
 cd stockml
@@ -26,11 +24,6 @@ npm install
 ```
 
 ## Rodar o dia a dia
-
-A fonte de dados padrão é o **Yahoo Finance** (endpoint público, sem API key,
-~5 anos de histórico diário, sem cota). Não precisa configurar nada — se o
-Yahoo cair, o pipeline tenta Alpha Vantage (se `ALPHA_VANTAGE_API_KEY`
-estiver setada) e, em último caso, cai pra dados sintéticos.
 
 1. Da raiz do projeto, gera/atualiza o sinal de um ativo:
    ```bash
@@ -48,6 +41,66 @@ estiver setada) e, em último caso, cai pra dados sintéticos.
    Abre http://localhost:5173 — o dropdown no topo troca de ativo (só entre
    os que já foram gerados pelo passo 1), e o botão "↻ atualizar" recarrega
    os dados mais recentes do ativo selecionado.
+
+## Como o pipeline de ML gera o sinal
+
+`stockml/` é linear — cada arquivo faz uma etapa e passa o resultado pro
+próximo, amarrado por `main.py`. Cada rodada treina um modelo do zero, só com
+o histórico daquele ticker (sem estado compartilhado entre ativos):
+
+1. **`config.py`** — parâmetros centrais: ticker, horizonte de previsão
+   (`HORIZON_DAYS`, default 5 pregões), janelas dos indicadores, split
+   treino/teste, limiar de confiança do backtest, caminhos de cache/output.
+
+2. **`data.py`** — busca o histórico diário (OHLCV) de um ticker. Tenta nesta
+   ordem: **Yahoo Finance** (endpoint público, sem API key, fonte primária) →
+   **Alpha Vantage** (fallback, só se `ALPHA_VANTAGE_API_KEY` estiver
+   configurada — free tier bem limitado) → **dados sintéticos** (random walk
+   com drift + regimes de volatilidade, último recurso pra não travar o
+   pipeline). Resultado cacheado em `stockml/data_cache/<TICKER>.csv`; apaga
+   o CSV pra forçar um refetch.
+
+3. **`features.py`** — transforma preço bruto em variáveis pro modelo:
+   retorno diário, distância até médias móveis (5/10/20/50 dias), momentum em
+   várias janelas, volatilidade realizada, RSI, variação de volume e range
+   intradiário. Monta também o **alvo**: 1 se o retorno acumulado dos
+   próximos `HORIZON_DAYS` pregões for positivo, 0 caso contrário — o modelo
+   prevê **direção**, não preço.
+
+4. **`model.py`** — separa treino/teste respeitando a **ordem cronológica**
+   (sem embaralhar, pra não vazar informação do futuro pro treino). Escala as
+   features e treina um `RandomForestClassifier` (300 árvores) ou, com
+   `--model logistic`, uma `LogisticRegression`. Calcula métricas fora da
+   amostra (acurácia, precisão, recall, ROC AUC) e a previsão do dia mais
+   recente.
+
+5. **`backtest.py`** — simula comprar quando a probabilidade prevista de alta
+   é `>= PROB_THRESHOLD` (55% por padrão) e ficar fora quando não é. Compara
+   com comprar-e-segurar (buy & hold): retorno total, win rate, Sharpe
+   aproximado. Ingênuo — sem custo de corretagem, slippage ou imposto.
+
+6. **`main.py`** — roda `data → features → model → backtest` e exporta tudo
+   num `outputs/results.json` (previsão, métricas, importância das features,
+   curva do backtest, preços recentes, metadados do ativo), além de
+   `outputs/equity_curve.png` e `outputs/model.joblib`.
+
+### Do JSON gerado ao dashboard
+
+O React nunca chama Python — só lê arquivos estáticos. Quem faz a ponte é o
+`update_signal.sh`:
+
+```
+./update_signal.sh NVDA
+  └─ python3 stockml/main.py --ticker NVDA  →  stockml/outputs/results.json
+  └─ copia pra frontend/public/data/NVDA.json
+  └─ atualiza frontend/public/data/manifest.json (alimenta o dropdown)
+```
+
+Cada ativo vira um JSON independente; o dashboard troca de ativo trocando qual
+JSON busca — sem backend rodando. Em produção (Vercel), o GitHub Actions
+(`.github/workflows/update-signals.yml`) mantém os JSONs frescos: roda em
+dias úteis após o fechamento de Nasdaq/B3, executa `update_signal.sh` pra
+cada ativo e commita o que mudou, disparando redeploy automático do front.
 
 ## Adicionar mais ativos
 
@@ -69,17 +122,17 @@ outros ativos já gerados.
 Ativos dos EUA (NVDA, AAPL...) aparecem em dólar, cotação original da bolsa
 americana. Se você pesquisar o mesmo ativo numa corretora brasileira e ver um
 preço bem diferente, provavelmente é o **BDR** (recibo negociado na B3 em
-reais) — que costuma ter uma proporção diferente de 1:1 com a ação original
-(ex: NVDC34, o BDR da Nvidia, é 1 ação = 48 BDRs). O dashboard mostra essa
-observação automaticamente embaixo da cotação de cada ativo.
+reais) — proporção geralmente diferente de 1:1 com a ação original (ex:
+NVDC34, o BDR da Nvidia, é 1 ação = 48 BDRs). O dashboard mostra essa
+observação embaixo da cotação de cada ativo.
 
 ## Avisos
 
 - **Não é recomendação de investimento.** Projeto educacional de ML aplicado
-  a finanças, no estilo do vídeo que você viu.
+  a finanças.
 - Acurácia de "sobe ou desce" pra ações costuma ficar perto de 50-55% mesmo
   com modelo bom — mercado é barulhento. Desconfie de resultado bom demais
   (provável look-ahead bias).
 - Backtest é ingênuo: sem custo de corretagem, sem slippage, sem imposto.
-- Free tier da Alpha Vantage é limitado (~25 chamadas/dia) — por isso o cache
-  em `stockml/data_cache/`. Apaga o CSV lá se quiser forçar um refetch.
+- Free tier da Alpha Vantage é limitado (~25 chamadas/dia) — por isso ela é
+  só fallback, e por isso o cache em `stockml/data_cache/`.

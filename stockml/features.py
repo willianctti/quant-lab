@@ -27,31 +27,24 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     out["return_1d"] = out["adj_close"].pct_change()
     out["log_return_1d"] = np.log(out["adj_close"] / out["adj_close"].shift(1))
 
-    # médias móveis e distância do preço até elas (normalizada)
     for w in config.MA_WINDOWS:
         ma = out["adj_close"].rolling(w).mean()
         out[f"dist_ma_{w}"] = (out["adj_close"] - ma) / ma
 
-    # momentum em várias janelas
     for w in [5, 10, 20]:
         out[f"momentum_{w}"] = out["adj_close"].pct_change(w)
 
-    # volatilidade realizada
     out["volatility"] = out["return_1d"].rolling(config.VOL_WINDOW).std()
-
-    # RSI
     out["rsi"] = _rsi(out["adj_close"], config.RSI_WINDOW)
 
-    # variação de volume
     out["volume_change"] = out["volume"].pct_change()
     out["volume_z"] = (
         out["volume"] - out["volume"].rolling(20).mean()
     ) / out["volume"].rolling(20).std()
 
-    # range intradiário como proxy de volatilidade
     out["high_low_range"] = (out["high"] - out["low"]) / out["close"]
 
-    # --- target: retorno acumulado dos próximos HORIZON_DAYS pregões ---
+    # target: retorno acumulado dos próximos HORIZON_DAYS pregões
     future_price = out["adj_close"].shift(-config.HORIZON_DAYS)
     out["future_return"] = (future_price - out["adj_close"]) / out["adj_close"]
     out["target"] = (out["future_return"] > 0).astype(int)
